@@ -20,6 +20,7 @@ const C = {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => (n == null ? '—' : n >= 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : n.toLocaleString('en-US'));
+const plural = (n, one, many = one + 'S') => `${fmt(n)} ${n === 1 ? one : many}`;
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
@@ -243,7 +244,7 @@ function cardSvg(m, fonts) {
   parts.push(`<path d="M24 24H876V82L862 96H24Z" fill="${C.panel}" stroke="${C.y}" stroke-opacity=".55"/>`);
   parts.push(`<rect x="24" y="24" width="6" height="72" fill="url(#hatch)"/>`);
   parts.push(`<text x="46" y="77" class="b" font-size="42" fill="${C.y}" filter="url(#glow)">${esc(m.name)}</text>`);
-  const chips = [`${fmt(m.followers)} FOLLOWERS`, `${fmt(m.repos)} REPOS`, `SINCE ${m.since}`].reverse();
+  const chips = [plural(m.followers, 'FOLLOWER'), plural(m.repos, 'REPO'), `SINCE ${m.since}`].reverse();
   let cx = 862;
   for (const t of chips) {
     const w = t.length * 7.4 + 20;
@@ -312,8 +313,8 @@ function cardSvg(m, fonts) {
   parts.push(box(600, 344, 276, 86, { stroke: C.y, fill: C.panel }));
   parts.push(`<text x="616" y="366" class="h" font-size="9.5" fill="${C.mute}" letter-spacing="2.2">CURRENT STREAK</text>`);
   parts.push(`<text x="616" y="408" class="m" font-size="38" fill="${C.y}" filter="url(#glow)">${m.current}</text>`);
-  parts.push(`<text x="${616 + String(m.current).length * 20 + 8}" y="406" class="h" font-size="11" fill="${C.text}" letter-spacing="2">DAYS</text>`);
-  parts.push(`<text x="616" y="423" class="m" font-size="9.5" fill="${C.mute}" letter-spacing="1.2">LONGEST ${m.longest} DAYS</text>`);
+  parts.push(`<text x="${616 + String(m.current).length * 20 + 8}" y="406" class="h" font-size="11" fill="${C.text}" letter-spacing="2">${m.current === 1 ? 'DAY' : 'DAYS'}</text>`);
+  parts.push(`<text x="616" y="423" class="m" font-size="9.5" fill="${C.mute}" letter-spacing="1.2">LONGEST ${plural(m.longest, 'DAY')}</text>`);
   const maxL = Math.max(1, ...m.last14);
   m.last14.forEach((v, i) => {
     const h = Math.max(2, (v / maxL) * 44), x = 752 + i * 8;
@@ -324,7 +325,7 @@ function cardSvg(m, fonts) {
   parts.push(box(600, 440, 276, 64, { cut: 8 }));
   parts.push(`<text x="616" y="460" class="h" font-size="9.5" fill="${C.mute}" letter-spacing="2.2">PINNED PROJECT</text>`);
   parts.push(`<text x="616" y="490" class="h" font-size="15" fill="${C.text}" letter-spacing="1">${esc(m.pinned ? m.pinned.name : 'CLASSIFIED')}</text>`);
-  parts.push(`<text x="864" y="490" text-anchor="end" class="m" font-size="10.5" fill="${C.mute}" letter-spacing="1">${m.pinned ? fmt(m.pinned.stargazerCount) + ' STARS' : '—'}</text>`);
+  parts.push(`<text x="864" y="490" text-anchor="end" class="m" font-size="10.5" fill="${C.mute}" letter-spacing="1">${m.pinned ? plural(m.pinned.stargazerCount, 'STAR') : '—'}</text>`);
 
   // activity strip
   const maxW = Math.max(1, ...m.weeks12);
@@ -356,7 +357,7 @@ function yearSvg(m, fonts) {
   p.push(`<text x="30" y="102" class="h" font-size="9.5" fill="${C.mute}" letter-spacing="2.2">CONTRIBUTIONS</text>`);
   p.push(`<text x="28" y="158" class="m" font-size="58" fill="${C.y}" filter="url(#glow)">${fmt(m.yearTotal)}</text>`);
   p.push(`<text x="30" y="186" class="m" font-size="11" fill="${C.text}" letter-spacing="1">ACTIVE DAYS  ${m.activeDays} / ${m.yearDays}</text>`);
-  p.push(`<text x="30" y="206" class="m" font-size="11" fill="${C.text}" letter-spacing="1">LONGEST RUN  ${m.yearLongest} DAYS</text>`);
+  p.push(`<text x="30" y="206" class="m" font-size="11" fill="${C.text}" letter-spacing="1">LONGEST RUN  ${plural(m.yearLongest, 'DAY')}</text>`);
   p.push(`<rect x="30" y="218" width="200" height="4" fill="${C.line}"/><rect x="30" y="218" width="${m.yearDays ? (200 * m.activeDays / m.yearDays).toFixed(1) : 0}" height="4" fill="${C.y}"/>`);
 
   const maxM = Math.max(1, ...m.months), topIdx = m.months.indexOf(Math.max(...m.months));
@@ -374,7 +375,7 @@ function yearSvg(m, fonts) {
     ['BEST DAY', m.bestDay ? `${MONTHS[Number(m.bestDay.date.slice(5, 7)) - 1]} ${m.bestDay.date.slice(8)} · ${m.bestDay.contributionCount}` : '—'],
     ['MOST ACTIVE', m.topWeekday],
     ['PEAK MONTH', m.topMonth],
-    ['CURRENT STREAK', `${m.current} DAYS`],
+    ['CURRENT STREAK', plural(m.current, 'DAY')],
   ];
   chips.forEach(([k, v], i) => {
     const x = 28 + i * 212;
